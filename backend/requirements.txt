@@ -10,6 +10,6 @@ passlib[bcrypt]==1.7.4
 email-validator==2.3.0
 pinecone==9.1.0
 langgraph==1.2.5
-pdfplumber>=0.11.0
-pytesseract>=0.3.13
-pillow>=11.0.0
+pdfplumber==0.11.10
+pytesseract==0.3.13
+pillow==12.2.0
