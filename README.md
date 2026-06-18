@@ -103,6 +103,4 @@ python -m app.seed          # reference ranges, disease KG, test catalog
 python -m app.ai.rag.pubmed_seeder   # Pinecone pubmed + diseases namespaces (needs Ollama + Pinecone)
 ```
 
-## License
 
-See repository license file if present.
