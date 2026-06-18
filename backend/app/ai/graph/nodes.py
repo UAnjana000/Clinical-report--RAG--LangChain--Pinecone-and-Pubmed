@@ -168,8 +168,10 @@ class AnalysisNodes:
             for test in entry.get("recommended_tests", []):
                 reasons.setdefault(test, []).append(entry["name"])
 
-        breakdown = cost.price_tests(self.db, list(reasons.keys()))
-        priced = {item.test: item for item in breakdown.items}
+        requested = list(reasons.keys())
+        breakdown = cost.price_tests(self.db, requested)
+        # price_tests preserves order of unique inputs, so zip back to the requested names.
+        priced = dict(zip(requested, breakdown.items))
 
         recommended: list[dict] = []
         for test, motivating in reasons.items():
