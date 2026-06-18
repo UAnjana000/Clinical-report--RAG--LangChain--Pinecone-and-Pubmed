@@ -12,6 +12,8 @@ class VitalCreate(BaseModel):
     heart_rate: float | None = None
     temperature: float | None = None
     spo2: float | None = None
+    blood_sugar: float | None = None
+    respiratory_rate: float | None = None
     recorded_at: datetime | None = None
 
 
@@ -29,3 +31,5 @@ class VitalRead(BaseModel):
     heart_rate: float | None
     temperature: float | None
     spo2: float | None
+    blood_sugar: float | None
+    respiratory_rate: float | None

@@ -21,5 +21,7 @@ class Vital(Base):
     heart_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
     temperature: Mapped[float | None] = mapped_column(Float, nullable=True)
     spo2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    blood_sugar: Mapped[float | None] = mapped_column(Float, nullable=True)
+    respiratory_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     user: Mapped["User"] = relationship(back_populates="vitals")
