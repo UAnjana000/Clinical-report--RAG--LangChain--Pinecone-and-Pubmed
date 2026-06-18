@@ -6,8 +6,8 @@ from pathlib import Path
 
 import httpx
 
-BASE = "http://127.0.0.1:8000"
-EMAIL = "api-smoke@test.local"
+BASE = "http://127.0.0.1:8001"
+EMAIL = "api-smoke@example.com"
 PASSWORD = "testpass123"
 
 
