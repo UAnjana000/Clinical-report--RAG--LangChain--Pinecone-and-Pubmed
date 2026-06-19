@@ -1,6 +1,6 @@
 # DeepCare
 
-AI-powered clinical **decision support** for lab reports and vitals — not a medical diagnosis.
+AI-powered clinical **decision support** for lab reports and vitals.
 
 DeepCare ingests blood-work reports (PDF/JPG/PNG), extracts values via OCR, flags abnormalities against reference ranges, generates follow-up questionnaires, ranks candidate conditions with a LangGraph pipeline, and returns test recommendations with cost and burden estimates.
 
@@ -26,7 +26,7 @@ DeepCare ingests blood-work reports (PDF/JPG/PNG), extracts values via OCR, flag
 
 ## Features
 
-- **Report ingestion** — Upload PDF or image lab reports; OCR extracts structured values
+- **Report ingestion** — Upload PDF or image lab reports; OCR extracts structured values  
 - **Abnormality detection** — Compares analytes against seeded reference ranges (CBC, lipids, thyroid, LFT, KFT, and more)
 - **Dynamic questionnaire** — Rule-driven follow-up questions based on abnormal findings
 - **Condition ranking** — Deterministic Python scoring with LLM-generated rationale prose
@@ -45,10 +45,12 @@ DeepCare ingests blood-work reports (PDF/JPG/PNG), extracts values via OCR, flag
 | Auth | JWT (access + refresh), bcrypt |
 | Chat LLM | Groq API — `llama-3.3-70b-versatile` (via `groq` SDK) |
 | Embeddings | Local Ollama — `nomic-embed-text` (768-dim) |
+
+
 | Vector DB | Pinecone serverless (`medical-rag`, optional) |
 | Orchestration | LangGraph (11-node analysis pipeline) |
 | OCR | pdfplumber (PDF), pytesseract (images) |
-| Database | SQLite (dev); swap via `DATABASE_URL` |
+| Database | SQLite (dev);|
 | Frontend | Vite, React 19, TypeScript, Tailwind v4, Framer Motion, Recharts, React Query, Axios |
 
 **Chat prose requires a Groq API key.** Embeddings run locally through Ollama. Without Groq, the pipeline falls back to template text. Without Ollama or Pinecone, RAG citations are skipped.
@@ -229,7 +231,7 @@ Every analysis response includes a `disclaimer` field. The UI renders it promine
 | `POST /api/reports` | Upload lab report (multipart) → OCR → parsed values |
 | `POST/GET /api/vitals` | Record and list vitals |
 | `GET/POST /api/questionnaire` | Dynamic questions + responses |
-| `POST /api/analysis` | Full LangGraph analysis (includes `disclaimer`) |
+| `POST /api/analysis` | Full LangGraph analysis |
 | `GET /api/history/*` | Report history + trend series |
 | `GET /health` | Health check + disclaimer |
 
