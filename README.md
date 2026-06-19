@@ -45,13 +45,11 @@ DeepCare ingests blood-work reports (PDF/JPG/PNG), extracts values via OCR, flag
 | Auth | JWT (access + refresh), bcrypt |
 | Chat LLM | Groq API — `llama-3.3-70b-versatile` (via `groq` SDK) |
 | Embeddings | Local Ollama — `nomic-embed-text` (768-dim) |
-
-
 | Vector DB | Pinecone serverless (`medical-rag`, optional) |
 | Orchestration | LangGraph (11-node analysis pipeline) |
 | OCR | pdfplumber (PDF), pytesseract (images) |
 | Database | SQLite (dev);|
-| Frontend | Vite, React 19, TypeScript, Tailwind v4, Framer Motion, Recharts, React Query, Axios |
+|Frontend | Vite, React 19, TypeScript, Tailwind v4, Framer Motion, Recharts, React Query, Axios|
 
 **Chat prose requires a Groq API key.** Embeddings run locally through Ollama. Without Groq, the pipeline falls back to template text. Without Ollama or Pinecone, RAG citations are skipped.
 
