@@ -21,6 +21,13 @@ DeepCare-main/
 │   │   └── services/ # OCR, medical parser, trends
 │   ├── samsung.env.example
 │   └── README.md     # Detailed backend setup
+├── frontend/         # Vite + React + TS dashboard (Prompt 4)
+│   ├── src/
+│   │   ├── pages/    # Login, Register, Dashboard, Upload, Analysis, History, Settings
+│   │   ├── components/
+│   │   ├── services/ # Axios + React Query hooks
+│   │   └── hooks/
+│   └── .env.example
 └── .gitignore
 ```
 
@@ -42,6 +49,20 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 - CORS enabled for Vite dev server: `http://localhost:5173`
 
 See [backend/README.md](backend/README.md) for full setup (Tesseract, Ollama, Pinecone, SMTP).
+
+## Quick start (frontend)
+
+```bash
+cd frontend
+npm install
+copy .env.example .env.local   # optional; defaults to http://localhost:8000
+npm run dev
+```
+
+- App: http://localhost:5173
+- Requires backend running on port 8000 with CORS enabled for `5173`
+
+Stack: Vite, React, TypeScript, Tailwind v4, Framer Motion, Recharts, React Query, Axios.
 
 ## Tech stack
 

@@ -1,0 +1,98 @@
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { API_BASE_URL } from "@/constants";
+import type { TokenPair } from "@/types/auth";
+
+/**
+ * Token storage: access + refresh tokens live in memory (AuthContext).
+ * Production hardening: move refresh token to httpOnly secure cookies set by
+ * the backend — do NOT build cookie auth in this demo client.
+ */
+let accessToken: string | null = null;
+let refreshToken: string | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+
+type TokenSetter = (tokens: TokenPair | null) => void;
+type LogoutHandler = () => void;
+
+let onTokensUpdated: TokenSetter | null = null;
+let onLogout: LogoutHandler | null = null;
+
+export function registerAuthHandlers(setter: TokenSetter, logout: LogoutHandler) {
+  onTokensUpdated = setter;
+  onLogout = logout;
+}
+
+export function setClientTokens(access: string | null, refresh: string | null) {
+  accessToken = access;
+  refreshToken = refresh;
+}
+
+export function getClientTokens() {
+  return { accessToken, refreshToken };
+}
+
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { "Content-Type": "application/json" },
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
+});
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshToken) return null;
+  const { data } = await axios.post<TokenPair>(`${API_BASE_URL}/api/auth/refresh`, {
+    refresh_token: refreshToken,
+  });
+  accessToken = data.access_token;
+  refreshToken = data.refresh_token;
+  onTokensUpdated?.(data);
+  return accessToken;
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    if (error.response?.status !== 401 || !original || original._retry) {
+      return Promise.reject(error);
+    }
+    if (original.url?.includes("/api/auth/login") || original.url?.includes("/api/auth/refresh")) {
+      return Promise.reject(error);
+    }
+
+    original._retry = true;
+    try {
+      if (!refreshPromise) {
+        refreshPromise = refreshAccessToken().finally(() => {
+          refreshPromise = null;
+        });
+      }
+      const newToken = await refreshPromise;
+      if (!newToken) {
+        onLogout?.();
+        return Promise.reject(error);
+      }
+      original.headers.Authorization = `Bearer ${newToken}`;
+      return api(original);
+    } catch {
+      onLogout?.();
+      return Promise.reject(error);
+    }
+  },
+);
+
+export function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const detail = error.response?.data as { detail?: string | Array<{ msg: string }> } | undefined;
+    if (typeof detail?.detail === "string") return detail.detail;
+    if (Array.isArray(detail?.detail)) return detail.detail.map((d) => d.msg).join(", ");
+    return error.message;
+  }
+  if (error instanceof Error) return error.message;
+  return "Something went wrong";
+}
