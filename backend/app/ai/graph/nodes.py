@@ -31,6 +31,7 @@ from app.ai.graph.state import AnalysisState
 from app.ai.logic import abnormality, burden, cost, questionnaire, ranking, trend
 from app.ai.ollama_client import OllamaClient
 from app.ai.rag.retriever import format_citations, retrieve
+from app.models.questionnaire import QuestionnaireResponse
 from app.models.report import Report
 from app.models.user import User
 
@@ -41,6 +42,31 @@ _MAX_RANKED_RATIONALE = 3
 
 class AnalysisNodes:
     """Bundles the node implementations with their DB session and LLM client."""
+
+    # Maps question-text substrings to disease symptom keywords (used for symptom scoring).
+    _SYMPTOM_KEYWORDS: dict[str, str] = {
+        "fatigue": "fatigue", "tired": "fatigue",
+        "dizzy": "dizziness", "lightheaded": "dizziness",
+        "shortness of breath": "breathlessness", "breathless": "breathlessness",
+        "cold": "cold intolerance",
+        "weight gain": "weight gain",
+        "dry skin": "dry skin",
+        "constipation": "constipation",
+        "palpitation": "palpitations",
+        "weight loss": "weight loss",
+        "anxiety": "anxiety",
+        "tremor": "tremor",
+        "thirst": "increased thirst",
+        "urination": "frequent urination",
+        "blurred vision": "blurred vision",
+        "numbness": "tingling/numbness", "tingling": "tingling/numbness",
+        "memory": "memory issues", "concentration": "memory issues",
+        "balance": "memory issues",
+        "swelling": "edema",
+        "pallor": "pallor",
+        "jaundice": "jaundice (advanced)",
+        "abdominal pain": "RUQ discomfort",
+    }
 
     def __init__(self, db: Session, ollama: OllamaClient) -> None:
         self.db = db
@@ -110,6 +136,23 @@ class AnalysisNodes:
         chunk_dicts = [asdict(c) for c in chunks]
         return {"evidence_chunks": chunk_dicts, "citations": format_citations(chunks)}
 
+    def _load_reported_symptoms(self, patient_id: int, report_id: int) -> set[str]:
+        """Extract symptom keywords from previously submitted questionnaire answers."""
+        rows = self.db.scalars(
+            select(QuestionnaireResponse).where(
+                QuestionnaireResponse.user_id == patient_id,
+                QuestionnaireResponse.report_id == report_id,
+            )
+        ).all()
+        symptoms: set[str] = set()
+        for row in rows:
+            if row.answer and row.answer.strip().lower() in {"yes", "y", "true", "1"}:
+                q = row.question.lower()
+                for keyword, symptom in self._SYMPTOM_KEYWORDS.items():
+                    if keyword in q:
+                        symptoms.add(symptom)
+        return symptoms
+
     def match_diseases(self, state: AnalysisState) -> AnalysisState:
         # Aggregate RAG evidence per disease (normalized 0-1) — deterministic.
         evidence: dict[str, float] = {}
@@ -123,7 +166,12 @@ class AnalysisNodes:
                 evidence = {k: v / peak for k, v in evidence.items()}
 
         findings = [abnormality.Finding(**f) for f in state.get("findings", [])]
-        scored = ranking.rank_diseases(self.db, findings, evidence_by_disease=evidence)
+        reported_symptoms = self._load_reported_symptoms(state["patient_id"], state["report_id"])
+        scored = ranking.rank_diseases(
+            self.db, findings,
+            reported_symptoms=reported_symptoms,
+            evidence_by_disease=evidence,
+        )
         return {"evidence_by_disease": evidence, "ranked": [asdict(s) for s in scored]}
 
     def rank_conditions(self, state: AnalysisState) -> AnalysisState:
@@ -188,13 +236,23 @@ class AnalysisNodes:
         return {"recommended_tests": recommended}
 
     def compute_cost(self, state: AnalysisState) -> AnalysisState:
-        tests = [r["test"] for r in state.get("recommended_tests", [])]
-        breakdown = cost.price_tests(self.db, tests)
+        # Reuse cost data already fetched in recommend_tests to avoid a second DB round-trip.
+        tests = state.get("recommended_tests", [])
+        total = sum(r["cost_inr"] for r in tests if r.get("cost_inr") is not None)
+        items = [
+            {
+                "test": r["test"],
+                "cost_inr": r.get("cost_inr"),
+                "turnaround": r.get("turnaround"),
+                "matched": r.get("matched", False),
+            }
+            for r in tests
+        ]
         return {
             "cost": {
-                "total_cost_inr": breakdown.total_cost_inr,
-                "test_count": breakdown.test_count,
-                "items": [asdict(i) for i in breakdown.items],
+                "total_cost_inr": total,
+                "test_count": len(items),
+                "items": items,
             }
         }
 

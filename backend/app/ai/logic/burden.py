@@ -25,7 +25,7 @@ def turnaround_to_days(turnaround: str | None) -> int:
     if not turnaround:
         return 1
     t = turnaround.lower()
-    if "1" in t and "2" in t:  # "1-2 days"
+    if "1-2" in t or "1 - 2" in t:
         return 2
     if "next" in t:
         return 1

@@ -2,11 +2,9 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { API_BASE_URL } from "@/constants";
 import type { TokenPair } from "@/types/auth";
 
-/**
- * Token storage: access + refresh tokens live in memory (AuthContext).
- * Production hardening: move refresh token to httpOnly secure cookies set by
- * the backend — do NOT build cookie auth in this demo client.
- */
+const _SS_ACCESS = "dc_at";
+const _SS_REFRESH = "dc_rt";
+
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
@@ -25,10 +23,24 @@ export function registerAuthHandlers(setter: TokenSetter, logout: LogoutHandler)
 export function setClientTokens(access: string | null, refresh: string | null) {
   accessToken = access;
   refreshToken = refresh;
+  try {
+    if (access) sessionStorage.setItem(_SS_ACCESS, access);
+    else sessionStorage.removeItem(_SS_ACCESS);
+    if (refresh) sessionStorage.setItem(_SS_REFRESH, refresh);
+    else sessionStorage.removeItem(_SS_REFRESH);
+  } catch {
+    // sessionStorage unavailable (e.g. private-browsing restrictions)
+  }
 }
 
 export function getClientTokens() {
-  return { accessToken, refreshToken };
+  try {
+    const a = accessToken ?? sessionStorage.getItem(_SS_ACCESS);
+    const r = refreshToken ?? sessionStorage.getItem(_SS_REFRESH);
+    return { accessToken: a, refreshToken: r };
+  } catch {
+    return { accessToken, refreshToken };
+  }
 }
 
 export const api = axios.create({

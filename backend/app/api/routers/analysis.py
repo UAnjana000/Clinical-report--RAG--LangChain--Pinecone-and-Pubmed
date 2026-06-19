@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/analysis", tags=["analysis"])
 
 
 @router.post("")
-def run_report_analysis(
+async def run_report_analysis(
     body: AnalysisRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -35,7 +36,7 @@ def run_report_analysis(
         )
 
     try:
-        result = run_analysis(current_user.id, body.report_id)
+        result = await asyncio.to_thread(run_analysis, current_user.id, body.report_id)
     except AIServiceError as exc:
         logger.error("Analysis service error: %s", exc)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc

@@ -1,11 +1,12 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file="samsung.env",
+        env_file=str(Path(__file__).parent.parent / "samsung.env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )

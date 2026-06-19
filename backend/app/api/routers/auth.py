@@ -96,8 +96,8 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
         try:
             reset_token = create_token(str(user.id), TOKEN_TYPE_RESET)
             send_password_reset_email(user.email, reset_token)
-        except EmailNotConfiguredError as exc:
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        except EmailNotConfiguredError:
+            logger.warning("Password reset requested but SMTP is not configured; skipping email send")
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Server misconfiguration") from exc
     return MessageResponse(message="If an account exists for that email, a reset link has been sent.")

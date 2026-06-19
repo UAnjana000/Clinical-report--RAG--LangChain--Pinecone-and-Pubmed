@@ -5,12 +5,14 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.ai.errors import AIServiceError
 from app.api import api_router
 from app.config import get_settings
-from app.database.session import init_db
+from app.database.session import SessionLocal, init_db
+from app.models.disease import Disease
 from app.utils.disclaimer import CLINICAL_DISCLAIMER, SHORT_DISCLAIMER
 
 logger = logging.getLogger(__name__)
@@ -20,6 +22,11 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     try:
+        if not settings.JWT_SECRET:
+            raise RuntimeError(
+                "JWT_SECRET is not set in samsung.env. "
+                "Add a strong random secret before starting the server."
+            )
         Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
         init_db()
     except Exception as exc:
@@ -65,8 +72,16 @@ async def generic_error_handler(_request: Request, exc: Exception):
 
 @app.get("/health")
 def health():
+    with SessionLocal() as db:
+        disease_count = db.query(func.count(Disease.id)).scalar() or 0
+    seed_warning = (
+        "Database is not seeded. Run `python -m app.seed` in the backend directory."
+        if disease_count == 0
+        else None
+    )
     return {
         "status": "ok",
         "disclaimer": CLINICAL_DISCLAIMER,
         "short_disclaimer": SHORT_DISCLAIMER,
+        "seed_warning": seed_warning,
     }

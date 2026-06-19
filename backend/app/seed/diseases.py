@@ -8,7 +8,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Iron Deficiency Anemia",
         "specialist": "Hematologist",
         "description": "Anemia caused by insufficient iron stores.",
-        "recommended_tests": ["CBC", "Ferritin", "Iron studies (Fe/TIBC)"],
+        "recommended_tests": ["CBC", "Ferritin", "Iron Studies (Fe/TIBC)"],
         "symptoms": [
             "fatigue",
             "dizziness",
@@ -40,7 +40,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Hypothyroidism",
         "specialist": "Endocrinologist",
         "description": "Underactive thyroid gland.",
-        "recommended_tests": ["Thyroid profile", "anti-TPO"],
+        "recommended_tests": ["Thyroid Profile (T3/T4/TSH)", "anti-TPO"],
         "symptoms": [
             "cold intolerance",
             "weight gain",
@@ -57,7 +57,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Hyperthyroidism",
         "specialist": "Endocrinologist",
         "description": "Overactive thyroid gland.",
-        "recommended_tests": ["Thyroid profile", "anti-TPO/TRAb"],
+        "recommended_tests": ["Thyroid Profile (T3/T4/TSH)", "anti-TPO/TRAb"],
         "symptoms": [
             "heat intolerance",
             "weight loss",
@@ -75,7 +75,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Type 2 Diabetes",
         "specialist": "Endocrinologist / Diabetologist",
         "description": "Chronic hyperglycemia from insulin resistance and relative insulin deficiency.",
-        "recommended_tests": ["HbA1c", "FPG", "OGTT"],
+        "recommended_tests": ["HbA1c", "Fasting Blood Sugar", "OGTT"],
         "symptoms": [
             "increased thirst",
             "frequent urination",
@@ -91,7 +91,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Prediabetes",
         "specialist": "Physician / Endocrinologist",
         "description": "Impaired glucose regulation below diabetes thresholds.",
-        "recommended_tests": ["HbA1c", "FPG"],
+        "recommended_tests": ["HbA1c", "Fasting Blood Sugar"],
         "symptoms": ["usually asymptomatic"],
         "markers": [
             {"analyte": "HbA1c", "direction": "high"},
@@ -102,7 +102,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Dyslipidemia",
         "specialist": "Cardiologist / Physician",
         "description": "Abnormal lipid levels increasing cardiovascular risk.",
-        "recommended_tests": ["Lipid profile"],
+        "recommended_tests": ["Lipid Profile"],
         "symptoms": ["usually asymptomatic"],
         "markers": [
             {"analyte": "LDL", "direction": "high"},
@@ -115,7 +115,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Chronic Kidney Disease",
         "specialist": "Nephrologist",
         "description": "Progressive loss of kidney function.",
-        "recommended_tests": ["KFT", "eGFR", "urine ACR"],
+        "recommended_tests": ["Kidney Function Test", "eGFR", "urine ACR"],
         "symptoms": ["edema", "fatigue", "reduced urine output", "high BP"],
         "markers": [
             {"analyte": "Creatinine", "direction": "high"},
@@ -127,7 +127,7 @@ DISEASE_DATA: list[dict] = [
         "name": "Liver dysfunction / NAFLD",
         "specialist": "Hepatologist / Gastroenterologist",
         "description": "Hepatic injury or non-alcoholic fatty liver disease.",
-        "recommended_tests": ["LFT", "abdominal ultrasound", "viral hepatitis panel"],
+        "recommended_tests": ["Liver Function Test", "abdominal ultrasound", "viral hepatitis panel"],
         "symptoms": [
             "often asymptomatic",
             "fatigue",
