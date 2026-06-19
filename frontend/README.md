@@ -7,7 +7,7 @@ Vite + React + TypeScript dashboard for the DeepCare clinical decision-support A
 ```bash
 cd frontend
 npm install
-copy .env.example .env.local
+copy .env.example .env.local   # optional
 npm run dev
 ```
 
@@ -23,16 +23,18 @@ npm run dev
 
 ## Pages
 
-- `/login`, `/register` — auth
-- `/dashboard` — overview cards, report history, trends summary
-- `/upload` — report upload + questionnaire
-- `/analysis` — conditions, tests, burden gauge, citations, disclaimer
-- `/history` — report table + trend charts (Hb, HbA1c, TSH, cholesterol)
-- `/settings` — profile update
+| Route | Description |
+|-------|-------------|
+| `/login`, `/register` | Authentication |
+| `/dashboard` | Overview cards, report history, trends summary |
+| `/upload` | Report upload + questionnaire |
+| `/analysis` | Conditions, tests, burden gauge, citations, disclaimer |
+| `/history` | Report table + trend charts (Hb, HbA1c, TSH, cholesterol) |
+| `/settings` | Profile update |
 
 ## Auth
 
-Access and refresh tokens are stored **in memory** (React context). On page refresh you must log in again. Production hardening: move refresh token to httpOnly secure cookies set by the backend — not implemented in this demo client.
+Access and refresh tokens are stored in **sessionStorage** (via `setClientTokens` in `client.ts`). Sessions survive page refresh within the same browser tab. On 401, the Axios interceptor automatically refreshes tokens and retries the request.
 
 ## Theme
 

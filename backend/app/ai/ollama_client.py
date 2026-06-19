@@ -1,6 +1,7 @@
-"""Ollama client wrapper: chat (llama3.1:8b) and embeddings (nomic-embed-text).
+"""AI client: chat via Groq API, embeddings via local Ollama (nomic-embed-text).
 
-All LLM and embedding traffic goes through OLLAMA_BASE_URL. No external paid APIs.
+Class name kept as OllamaClient for backward compatibility with build.py,
+retriever.py, and pubmed_seeder.py.
 """
 
 import json
@@ -9,6 +10,7 @@ import time
 from typing import Any, TypeVar
 
 import httpx
+from groq import APIConnectionError, APIStatusError, Groq
 from pydantic import BaseModel, ValidationError
 
 from app.ai.errors import OllamaResponseError, OllamaUnreachableError
@@ -24,8 +26,12 @@ T = TypeVar("T", bound=BaseModel)
 class OllamaClient:
     def __init__(self) -> None:
         settings = get_settings()
+        self._groq = Groq(
+            api_key=settings.GROQ_API_KEY,
+            timeout=settings.GROQ_TIMEOUT,
+        )
+        self._groq_model = settings.GROQ_CHAT_MODEL
         self._base_url = settings.OLLAMA_BASE_URL.rstrip("/")
-        self._chat_model = settings.OLLAMA_CHAT_MODEL
         self._embed_model = settings.OLLAMA_EMBED_MODEL
         self._timeout = settings.OLLAMA_TIMEOUT
 
@@ -57,33 +63,42 @@ class OllamaClient:
 
     def chat(self, prompt: str, *, system: str | None = None, temperature: float = 0.1,
              json_format: bool = False) -> str:
-        """Single-turn chat completion. Returns the assistant message content."""
+        """Single-turn chat completion via Groq. Returns the assistant message content."""
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
 
-        payload: dict[str, Any] = {
-            "model": self._chat_model,
+        kwargs: dict[str, Any] = {
+            "model": self._groq_model,
             "messages": messages,
-            "stream": False,
-            "options": {"temperature": temperature},
+            "temperature": temperature,
         }
         if json_format:
-            payload["format"] = "json"
+            kwargs["response_format"] = {"type": "json_object"}
 
-        data = self._post("/api/chat", payload)
         try:
-            return data["message"]["content"]
-        except (KeyError, TypeError) as exc:
-            raise OllamaResponseError(f"Unexpected chat response shape: {data}") from exc
+            response = self._groq.chat.completions.create(**kwargs)
+        except APIConnectionError as exc:
+            raise OllamaUnreachableError(f"Groq unreachable: {exc}") from exc
+        except APIStatusError as exc:
+            if exc.status_code >= 500:
+                raise OllamaUnreachableError(f"Groq returned {exc.status_code}") from exc
+            raise OllamaResponseError(f"Groq error: {exc}") from exc
+
+        try:
+            content = response.choices[0].message.content
+        except (AttributeError, IndexError, TypeError) as exc:
+            raise OllamaResponseError(f"Unexpected Groq response shape: {response}") from exc
+        if not content:
+            raise OllamaResponseError("Groq returned empty message content")
+        return content
 
     def chat_json(self, prompt: str, schema: type[T], *, system: str | None = None,
                   temperature: float = 0.1) -> T:
         """Chat constrained to JSON, validated against a pydantic schema.
 
-        llama3.1:8b is weak at structured output, so we force JSON format and
-        validate-and-retry once before giving up.
+        Forces JSON response format and validate-and-retries once before giving up.
         """
         last_exc: Exception | None = None
         for attempt in range(2):
@@ -102,7 +117,7 @@ class OllamaClient:
         ) from last_exc
 
     def embed(self, text: str) -> list[float]:
-        """Embed a single text into a 768-dim vector."""
+        """Embed a single text into a 768-dim vector via local Ollama."""
         data = self._post("/api/embeddings", {"model": self._embed_model, "prompt": text})
         embedding = data.get("embedding")
         if not embedding:

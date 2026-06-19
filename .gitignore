@@ -11,3 +11,6 @@ uploads/
 .env
 .pytest_cache/
 .mypy_cache/
+dev-docs/
+.vscode/
+.claude/

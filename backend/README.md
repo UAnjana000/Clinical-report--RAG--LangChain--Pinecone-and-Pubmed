@@ -27,16 +27,20 @@ CORS is enabled for `http://localhost:5173` (Vite dev frontend).
 
 ## Environment (`samsung.env`)
 
-Copy from `samsung.env.example`. Load is automatic via pydantic-settings.
+Copy from `samsung.env.example`. Load is automatic via pydantic-settings (absolute path in `config.py`).
 
 ### Required
 
 | Key | Description |
 |-----|-------------|
 | `JWT_SECRET` | Secret for signing access/refresh/reset tokens |
-| `SMTP_HOST` | SMTP server hostname |
-| `SMTP_FROM` | Sender address for password-reset emails |
-| `SMTP_USER` / `SMTP_PASSWORD` | SMTP credentials (if your server requires auth) |
+
+### Recommended
+
+| Key | Description |
+|-----|-------------|
+| `GROQ_API_KEY` | Groq API key for LLM prose (questionnaire phrasing, rationale, report text) |
+| `GROQ_CHAT_MODEL` | Default `llama-3.3-70b-versatile` |
 
 ### Database & uploads
 
@@ -56,12 +60,19 @@ Copy from `samsung.env.example`. Load is automatic via pydantic-settings.
 | `FRONTEND_URL` | `http://localhost:5173` | Base URL for reset links in emails |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed origins |
 
-### Ollama (local LLM + embeddings)
+### Groq (chat LLM)
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `GROQ_API_KEY` | _(empty)_ | Groq API key; leave empty to fall back to template text |
+| `GROQ_CHAT_MODEL` | `llama-3.3-70b-versatile` | Chat model for questionnaire phrasing, rationale, report text |
+| `GROQ_TIMEOUT` | `60` | Request timeout (seconds) |
+
+### Ollama (embeddings only)
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API base |
-| `OLLAMA_CHAT_MODEL` | `llama3.1:8b` | Chat model for questionnaire phrasing, rationale, report text |
 | `OLLAMA_EMBED_MODEL` | `nomic-embed-text` | 768-dim embeddings |
 | `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
 
@@ -75,13 +86,19 @@ Copy from `samsung.env.example`. Load is automatic via pydantic-settings.
 | `PINECONE_REGION` | `us-east-1` | Serverless region |
 | `EMBED_DIM` | `768` | Must match `nomic-embed-text` |
 
+### SMTP (optional — password reset)
+
+| Key | Description |
+|-----|-------------|
+| `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Password-reset emails; endpoint returns generic 200 if not configured |
+| `SMTP_PORT` | Default `587` |
+| `SMTP_TLS` | Default `true` |
+
 ### Other
 
 | Key | Description |
 |-----|-------------|
 | `NCBI_API_KEY` | Optional; higher PubMed E-utilities rate limit for RAG seeder |
-| `SMTP_PORT` | Default `587` |
-| `SMTP_TLS` | Default `true` |
 
 ---
 
@@ -89,29 +106,30 @@ Copy from `samsung.env.example`. Load is automatic via pydantic-settings.
 
 ### 1. Tesseract OCR (report upload)
 
-Report upload uses **pdfplumber** (PDF text) and **pytesseract** (image OCR). The pip package alone is **not** enough — install the **Tesseract OS binary**:
+Report upload uses **pdfplumber** (PDF text) and **pytesseract** (image OCR). Install the **Tesseract OS binary**:
 
 | OS | Command |
 |----|---------|
 | Ubuntu/Debian | `sudo apt-get install tesseract-ocr` |
 | macOS | `brew install tesseract` |
-| Windows | Install from [UB-Mannheim/tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and add `tesseract` to `PATH` |
+| Windows | [UB-Mannheim/tesseract](https://github.com/UB-Mannheim/tesseract/wiki) |
 
 Without Tesseract, image uploads (JPG/PNG) return 422. PDFs with embedded text may still work via pdfplumber.
 
-### 2. Ollama (analysis)
+### 2. Groq (LLM prose)
 
-Before `POST /api/analysis` returns LLM-generated prose (not just deterministic templates):
+Set `GROQ_API_KEY` in `samsung.env`. The pipeline completes without it — LLM nodes fall back to template text.
+
+### 3. Ollama (embeddings)
 
 ```bash
 ollama serve
-ollama pull llama3.1:8b
 ollama pull nomic-embed-text
 ```
 
-The pipeline completes even if Ollama is down — LLM nodes fall back to template text; RAG returns empty citations.
+Required only for RAG embeddings. Analysis completes without Ollama — RAG returns empty citations.
 
-### 3. Pinecone (optional RAG)
+### 4. Pinecone (optional RAG)
 
 ```bash
 # Set PINECONE_API_KEY in samsung.env, then:
@@ -120,13 +138,9 @@ python -m app.ai.rag.pubmed_seeder
 
 Seeds `pubmed` and `diseases` namespaces. Requires Ollama for embeddings.
 
-### 4. SMTP (password reset)
-
-`POST /api/auth/forgot-password` sends a real email with a reset link. Configure all `SMTP_*` keys. Returns 503 if SMTP is not configured.
-
 ---
 
-## Database seed & recreate
+## Database seed
 
 ```bash
 python -m app.seed
@@ -138,7 +152,7 @@ Populates (idempotent):
 - **Diseases** — 9-condition knowledge graph (symptoms, markers, tests, specialist)
 - **TestCatalog** — 10 tests with illustrative INR costs
 
-After schema changes (e.g. new vitals columns), recreate the dev DB:
+After schema changes, recreate the dev DB:
 
 ```bash
 # Stop uvicorn first if the DB is locked
@@ -146,8 +160,6 @@ del deepcare.db          # Windows
 rm deepcare.db           # macOS/Linux
 python -m app.seed
 ```
-
-No Alembic yet — `create_all()` runs on startup.
 
 ---
 
@@ -159,10 +171,10 @@ All routes under `/api` unless noted. Protected routes require `Authorization: B
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/register` | No | Create account (`UserCreate` body) |
+| POST | `/register` | No | Create account |
 | POST | `/login` | No | Returns `access_token` + `refresh_token` |
 | POST | `/refresh` | No | Exchange refresh token for new pair |
-| POST | `/forgot-password` | No | Email reset link (SMTP required) |
+| POST | `/forgot-password` | No | Email reset link (SMTP optional) |
 | POST | `/reset-password` | No | Set new password with reset token |
 
 ### Patients — `/api/patients`
@@ -180,13 +192,11 @@ All routes under `/api` unless noted. Protected routes require `Authorization: B
 | GET | `` | List user's reports |
 | GET | `/{report_id}` | Get one report |
 
-Upload flow: save `ReportFile` → OCR → `medical_parser` → `MedicalValues` + `TrendHistory`. Unreadable files → **422**.
-
 ### Vitals — `/api/vitals`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `` | Record vitals (HR, BP, temp, SpO2, blood sugar, BMI, respiratory rate, …) |
+| POST | `` | Record vitals |
 | GET | `` | History (newest first) |
 
 ### Questionnaire — `/api/questionnaire`
@@ -194,7 +204,7 @@ Upload flow: save `ReportFile` → OCR → `medical_parser` → `MedicalValues` 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/{report_id}` | Rule-driven question branches from abnormal findings |
-| POST | `` | Submit responses (`report_id` + list of finding/question/answer) |
+| POST | `` | Submit responses |
 
 ### Analysis — `/api/analysis`
 
@@ -209,13 +219,13 @@ Response includes `conditions`, `confidence`, `reasoning`, `citations`, `recomme
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/reports` | Report history |
-| GET | `/trends` | Trend series for Hb, HbA1c, TSH, cholesterol with `improving` / `worsening` / `stable` |
+| GET | `/trends` | Trend series with `improving` / `worsening` / `stable` |
 
 ### Health
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/health` | Status + full disclaimer (no auth) |
+| GET | `/health` | Status + disclaimer (no auth) |
 
 ---
 
@@ -226,31 +236,20 @@ Upload → OCR → medical_parser → MedicalValues
                                       ↓
                               abnormality engine (Python)
                                       ↓
-                              questionnaire branches (Python; LLM rephrases only)
+                              questionnaire branches (Python; Groq rephrases only)
                                       ↓
                               RAG retrieval (Ollama embed → Pinecone)
                                       ↓
-                              disease ranking (Python probabilities; LLM rationale only)
+                              disease ranking (Python probabilities; Groq rationale only)
                                       ↓
                               cost + burden + trends (Python)
                                       ↓
-                              report narrative (LLM, validated JSON)
+                              report narrative (Groq, validated JSON)
 ```
 
-Deterministic medical logic (reference checks, cost math, burden score, trend direction, disease probabilities) is **never** an LLM call.
+Deterministic medical logic is **never** an LLM call.
 
-LangGraph nodes (in order): `load_patient_data` → `detect_abnormalities` → `generate_questionnaire` → `retrieve_evidence` → `match_diseases` → `rank_conditions` → `recommend_tests` → `compute_cost` → `analyze_burden` → `analyze_trends` → `generate_report`.
-
----
-
-## Error handling
-
-| Condition | HTTP | Response |
-|-----------|------|----------|
-| Bad input / auth | 4xx | `{"detail": "..."}` |
-| Ollama / Pinecone unavailable | 503 | Clean message, no stack trace |
-| Database error | 500 | `"A database error occurred."` |
-| Unhandled | 500 | `"An internal server error occurred."` |
+LangGraph nodes: `load_patient_data` → `detect_abnormalities` → `generate_questionnaire` → `retrieve_evidence` → `match_diseases` → `rank_conditions` → `recommend_tests` → `compute_cost` → `analyze_burden` → `analyze_trends` → `generate_report`.
 
 ---
 
@@ -260,18 +259,11 @@ LangGraph nodes (in order): `load_patient_data` → `detect_abnormalities` → `
 app/
 ├── main.py              # FastAPI app, CORS, exception handlers
 ├── config.py            # samsung.env settings
-├── api/
-│   ├── deps.py          # get_current_user (JWT)
-│   └── routers/         # auth, patients, reports, vitals, questionnaire, analysis, history
-├── core/
-│   ├── security.py      # bcrypt + JWT
-│   └── email.py         # SMTP password reset
-├── services/
-│   ├── ocr.py           # pdfplumber + pytesseract
-│   ├── medical_parser.py
-│   └── trends.py        # improving/worsening/stable labels
+├── api/routers/         # auth, patients, reports, vitals, questionnaire, analysis, history
+├── core/                # bcrypt + JWT, SMTP password reset
+├── services/            # ocr, medical_parser, trends
 ├── ai/
-│   ├── ollama_client.py
+│   ├── ollama_client.py # Groq chat + Ollama embeddings
 │   ├── pinecone_service.py
 │   ├── logic/           # abnormality, questionnaire, cost, burden, trend, ranking
 │   ├── rag/             # retriever, pubmed_seeder

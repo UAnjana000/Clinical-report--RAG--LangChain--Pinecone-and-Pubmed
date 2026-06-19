@@ -15,8 +15,10 @@ class Settings(BaseSettings):
     PINECONE_INDEX_NAME: str = "medical-rag"
     PINECONE_CLOUD: str = "aws"
     PINECONE_REGION: str = "us-east-1"
+    GROQ_API_KEY: str = ""
+    GROQ_CHAT_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_TIMEOUT: float = 60.0
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_CHAT_MODEL: str = "llama3.1:8b"
     OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
     OLLAMA_TIMEOUT: float = 120.0
     EMBED_DIM: int = 768
