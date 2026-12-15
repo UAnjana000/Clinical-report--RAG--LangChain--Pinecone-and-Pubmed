@@ -205,6 +205,16 @@ See [backend/README.md](backend/README.md) for the full environment reference.
 
 ---
 
+## Deploy the demo
+
+1. Import this GitHub repository into Vercel. Set the root directory to `frontend` and use the Vite preset. The project configuration supports direct links to React Router pages.
+2. Import the same repository into Render as a Blueprint. Set `FRONTEND_URL` and `CORS_ORIGINS` to the Vercel production origin, with no trailing slash. The Blueprint generates `JWT_SECRET`, installs Tesseract, seeds the reference database on startup, and checks `/health`.
+3. Set `VITE_API_BASE_URL` in the Vercel production environment to the Render service origin, with no trailing slash or `/api` suffix. Redeploy Vercel after setting the variable.
+
+The free Render service stores SQLite and report files on its ephemeral filesystem. Accounts, history, and uploads can be lost when the instance restarts or redeploys. Use synthetic reports for this demo. Groq prose, Pinecone citations, and password-reset email require their respective backend credentials and services.
+
+---
+
 ## Usage
 
 1. **Register** — Create an account at `/register`

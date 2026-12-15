@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from app.ai.errors import AIServiceError
 from app.ai.ollama_client import get_ollama_client
 from app.ai.pinecone_service import NAMESPACES, get_pinecone_service
+from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,9 @@ def _to_chunk(match: dict, namespace: str) -> RetrievedChunk:
 
 def retrieve(query: str, *, top_k: int = 5, namespaces: tuple[str, ...] = NAMESPACES) -> list[RetrievedChunk]:
     """Return ranked chunks across namespaces. Empty list if services are down."""
+    if not get_settings().PINECONE_API_KEY:
+        return []
+
     try:
         embedding = get_ollama_client().embed(query)
     except AIServiceError as exc:

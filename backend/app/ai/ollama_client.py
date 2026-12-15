@@ -26,10 +26,9 @@ T = TypeVar("T", bound=BaseModel)
 class OllamaClient:
     def __init__(self) -> None:
         settings = get_settings()
-        self._groq = Groq(
-            api_key=settings.GROQ_API_KEY,
-            timeout=settings.GROQ_TIMEOUT,
-        )
+        self._groq = None
+        if settings.GROQ_API_KEY:
+            self._groq = Groq(api_key=settings.GROQ_API_KEY, timeout=settings.GROQ_TIMEOUT)
         self._groq_model = settings.GROQ_CHAT_MODEL
         self._base_url = settings.OLLAMA_BASE_URL.rstrip("/")
         self._embed_model = settings.OLLAMA_EMBED_MODEL
@@ -64,6 +63,9 @@ class OllamaClient:
     def chat(self, prompt: str, *, system: str | None = None, temperature: float = 0.1,
              json_format: bool = False) -> str:
         """Single-turn chat completion via Groq. Returns the assistant message content."""
+        if self._groq is None:
+            raise OllamaResponseError("Groq API key is not configured")
+
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
