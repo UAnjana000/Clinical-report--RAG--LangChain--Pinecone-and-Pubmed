@@ -4,6 +4,7 @@ import { AppLayout } from "@/layouts/AppLayout";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { Login } from "@/pages/Login";
 import { Register } from "@/pages/Register";
+import { Home } from "@/pages/Home";
 import { Dashboard } from "@/pages/Dashboard";
 import { UploadReport } from "@/pages/UploadReport";
 import { Analysis } from "@/pages/Analysis";
@@ -20,6 +21,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
+          <Route path="/home" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/upload" element={<UploadReport />} />
           <Route path="/analysis" element={<Analysis />} />
@@ -28,8 +30,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   );
 }

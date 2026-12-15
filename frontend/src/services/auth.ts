@@ -14,6 +14,11 @@ export async function login(body: LoginRequest): Promise<TokenPair> {
   return data;
 }
 
+export async function loginAsGuest(): Promise<TokenPair> {
+  const { data } = await api.post<TokenPair>("/api/auth/guest");
+  return data;
+}
+
 export async function register(body: RegisterRequest): Promise<User> {
   const { data } = await api.post<User>("/api/auth/register", body);
   return data;

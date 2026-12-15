@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 const links = [
+  { to: "/home", label: "Home" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/upload", label: "Upload Report" },
   { to: "/analysis", label: "Analysis" },
@@ -10,9 +11,9 @@ const links = [
 
 export function Sidebar() {
   return (
-    <aside className="glass neon-border hidden min-h-screen w-64 flex-col p-4 md:flex">
-      <div className="mb-8 text-xl font-bold text-[#00FFFF]">DeepCare</div>
-      <nav className="flex flex-col gap-2">
+    <aside className="glass neon-border shrink-0 p-3 md:w-64 md:p-4">
+      <div className="mb-8 hidden text-xl font-bold text-[#00FFFF] md:block">DeepCare</div>
+      <nav aria-label="Main navigation" className="flex flex-wrap gap-1 md:flex-col md:gap-2">
         {links.map((link) => (
           <NavLink
             key={link.to}

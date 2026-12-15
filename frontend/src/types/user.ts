@@ -9,6 +9,7 @@ export interface User {
   city: string | null;
   state: string | null;
   is_active: boolean;
+  is_guest: boolean;
   created_at: string;
   updated_at: string;
 }

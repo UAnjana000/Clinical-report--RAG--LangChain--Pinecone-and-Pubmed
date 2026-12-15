@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useRegister, useLogin } from "@/hooks/queries";
 import { getErrorMessage } from "@/services/client";
 import { pageVariants } from "@/lib/motion";
 
 export function Register() {
-  const navigate = useNavigate();
   const register = useRegister();
   const login = useLogin();
   const [form, setForm] = useState({
@@ -28,7 +27,6 @@ export function Register() {
         age: form.age ? Number(form.age) : null,
       });
       await login.mutateAsync({ email: form.email, password: form.password });
-      navigate("/dashboard");
     } catch {
       /* error shown below */
     }

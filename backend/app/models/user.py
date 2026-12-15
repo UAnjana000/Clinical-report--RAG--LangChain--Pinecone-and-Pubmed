@@ -5,6 +5,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
 
+GUEST_PASSWORD_MARKER = "guest"
+
 
 class User(Base):
     __tablename__ = "users"
@@ -24,6 +26,14 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    @property
+    def is_guest(self) -> bool:
+        return self.hashed_password == GUEST_PASSWORD_MARKER
+
+    @property
+    def guest_session_key(self) -> str | None:
+        return self.email if self.is_guest else None
 
     reports: Mapped[list["Report"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     vitals: Mapped[list["Vital"]] = relationship(back_populates="user", cascade="all, delete-orphan")

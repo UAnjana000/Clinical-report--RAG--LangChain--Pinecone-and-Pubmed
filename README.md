@@ -217,9 +217,9 @@ The free Render service stores SQLite and report files on its ephemeral filesyst
 
 ## Usage
 
-1. **Register** — Create an account at `/register`
-2. **Log in** — Sign in at `/login` (session persists across page refresh via `sessionStorage`)
-3. **Upload a report** — Go to `/upload`, attach a PDF or image lab report
+1. **Sign in** — Create an account at `/register` or select **Log in as guest** at `/login`
+2. **Start at Home** — Read about DeepCare and download the synthetic lab report
+3. **Upload a report** — Open `/upload` and select **Use sample report**, or attach a PDF or image
 4. **Answer questionnaire** — If abnormal findings are detected, complete the follow-up questions
 5. **Run analysis** — Open `/analysis?reportId=<id>` to run the LangGraph pipeline
 6. **Review results** — View ranked conditions, recommended tests, cost/burden estimates, citations, and disclaimer
@@ -234,7 +234,7 @@ Every analysis response includes a `disclaimer` field. The UI renders it promine
 
 | Prefix | Purpose |
 |--------|---------|
-| `POST /api/auth/*` | Register, login, refresh, forgot/reset password |
+| `POST /api/auth/*` | Register, login, guest login, refresh, forgot/reset password |
 | `GET/PUT /api/patients/me` | Patient profile |
 | `POST /api/reports` | Upload lab report (multipart) → OCR → parsed values |
 | `POST/GET /api/vitals` | Record and list vitals |

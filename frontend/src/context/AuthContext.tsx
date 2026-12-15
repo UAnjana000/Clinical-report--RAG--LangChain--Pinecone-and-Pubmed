@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { getProfile } from "@/services/patients";
 import {
   getClientTokens,
@@ -21,88 +21,76 @@ interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  setTokens: (tokens: TokenPair) => void;
+  startSession: (tokens: TokenPair) => Promise<void>;
   logout: () => void;
-  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [tokens, setTokensState] = useState<TokenPair | null>(null);
 
   const logout = useCallback(() => {
-    setTokensState(null);
     setUser(null);
     setClientTokens(null, null);
-    navigate("/login");
-  }, [navigate]);
+    queryClient.clear();
+  }, [queryClient]);
 
-  const setTokens = useCallback((pair: TokenPair) => {
-    setTokensState(pair);
+  const startSession = useCallback(async (pair: TokenPair) => {
     setClientTokens(pair.access_token, pair.refresh_token);
-  }, []);
-
-  const refreshUser = useCallback(async () => {
-    const profile = await getProfile();
-    setUser(profile);
+    try {
+      setUser(await getProfile());
+    } catch (error) {
+      setClientTokens(null, null);
+      throw error;
+    }
   }, []);
 
   useEffect(() => {
     registerAuthHandlers(
       (pair) => {
-        if (pair) setTokens(pair);
+        if (pair) setClientTokens(pair.access_token, pair.refresh_token);
         else logout();
       },
       logout,
     );
-  }, [logout, setTokens]);
+  }, [logout]);
 
   useEffect(() => {
+    let active = true;
     async function bootstrap() {
       const stored = getClientTokens();
       if (!stored.accessToken) {
         setIsLoading(false);
         return;
       }
+      setClientTokens(stored.accessToken, stored.refreshToken);
       try {
         const profile = await getProfile();
-        setUser(profile);
-        if (stored.accessToken && stored.refreshToken) {
-          setTokensState({
-            access_token: stored.accessToken,
-            refresh_token: stored.refreshToken,
-            token_type: "bearer",
-          });
-        }
+        if (active) setUser(profile);
       } catch {
-        logout();
+        if (active) logout();
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     }
     void bootstrap();
+    return () => {
+      active = false;
+    };
   }, [logout]);
-
-  useEffect(() => {
-    if (tokens && !user) {
-      void refreshUser().catch(() => logout());
-    }
-  }, [tokens, user, refreshUser, logout]);
 
   const value = useMemo(
     () => ({
       user,
-      isAuthenticated: Boolean(tokens?.access_token && user),
+      isAuthenticated: Boolean(user),
       isLoading,
-      setTokens,
+      startSession,
       logout,
-      refreshUser,
     }),
-    [user, tokens, isLoading, setTokens, logout, refreshUser],
+    [user, isLoading, startSession, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

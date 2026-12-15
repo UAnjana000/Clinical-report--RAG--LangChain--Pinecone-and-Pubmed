@@ -28,5 +28,6 @@ class UserRead(BaseModel):
     city: str | None
     state: str | None
     is_active: bool
+    is_guest: bool
     created_at: datetime
     updated_at: datetime

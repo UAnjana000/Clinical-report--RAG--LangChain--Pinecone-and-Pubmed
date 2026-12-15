@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Disclaimer } from "@/components/Disclaimer";
 
 const titles: Record<string, string> = {
+  "/home": "Home",
   "/dashboard": "Dashboard",
   "/upload": "Upload Report",
   "/analysis": "Analysis",
@@ -16,9 +17,9 @@ export function AppLayout() {
   const title = titles[pathname] ?? "DeepCare";
 
   return (
-    <div className="flex min-h-screen bg-black">
+    <div className="flex min-h-screen flex-col bg-black md:flex-row">
       <Sidebar />
-      <div className="flex min-h-screen flex-1 flex-col p-4 md:p-6">
+      <div className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
         <Navbar title={title} />
         <main className="flex-1">
           <Outlet />

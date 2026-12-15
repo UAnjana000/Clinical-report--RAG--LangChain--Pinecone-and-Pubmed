@@ -8,6 +8,12 @@ const _SS_REFRESH = "dc_rt";
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
+let sessionVersion = 0;
+
+type AuthRequestConfig = InternalAxiosRequestConfig & {
+  sessionVersion?: number;
+  _retry?: boolean;
+};
 
 type TokenSetter = (tokens: TokenPair | null) => void;
 type LogoutHandler = () => void;
@@ -21,6 +27,10 @@ export function registerAuthHandlers(setter: TokenSetter, logout: LogoutHandler)
 }
 
 export function setClientTokens(access: string | null, refresh: string | null) {
+  if (access !== accessToken || refresh !== refreshToken) {
+    sessionVersion += 1;
+    refreshPromise = null;
+  }
   accessToken = access;
   refreshToken = refresh;
   try {
@@ -48,18 +58,20 @@ export const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+api.interceptors.request.use((config: AuthRequestConfig) => {
+  config.sessionVersion = sessionVersion;
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;
 });
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(version: number): Promise<string | null> {
   if (!refreshToken) return null;
   const { data } = await axios.post<TokenPair>(`${API_BASE_URL}/api/auth/refresh`, {
     refresh_token: refreshToken,
   });
+  if (version !== sessionVersion) return null;
   accessToken = data.access_token;
   refreshToken = data.refresh_token;
   onTokensUpdated?.(data);
@@ -69,22 +81,24 @@ async function refreshAccessToken(): Promise<string | null> {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const original = error.config as AuthRequestConfig | undefined;
     if (error.response?.status !== 401 || !original || original._retry) {
       return Promise.reject(error);
     }
-    if (original.url?.includes("/api/auth/login") || original.url?.includes("/api/auth/refresh")) {
+    const version = original.sessionVersion;
+    if (version !== sessionVersion || !refreshToken) {
       return Promise.reject(error);
     }
 
     original._retry = true;
     try {
       if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null;
+        refreshPromise = refreshAccessToken(version).finally(() => {
+          if (version === sessionVersion) refreshPromise = null;
         });
       }
       const newToken = await refreshPromise;
+      if (version !== sessionVersion) return Promise.reject(error);
       if (!newToken) {
         onLogout?.();
         return Promise.reject(error);
@@ -92,7 +106,7 @@ api.interceptors.response.use(
       original.headers.Authorization = `Bearer ${newToken}`;
       return api(original);
     } catch {
-      onLogout?.();
+      if (version === sessionVersion) onLogout?.();
       return Promise.reject(error);
     }
   },

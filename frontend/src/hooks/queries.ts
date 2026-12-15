@@ -25,13 +25,10 @@ export const queryKeys = {
 };
 
 export function useLogin() {
-  const { setTokens, refreshUser } = useAuth();
+  const { startSession } = useAuth();
   return useMutation({
-    mutationFn: (body: LoginRequest) => authApi.login(body),
-    onSuccess: async (tokens) => {
-      setTokens(tokens);
-      await refreshUser();
-    },
+    mutationFn: (body: LoginRequest | null) => (body ? authApi.login(body) : authApi.loginAsGuest()),
+    onSuccess: startSession,
   });
 }
 

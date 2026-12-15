@@ -65,7 +65,7 @@ export function Settings() {
             />
           ))}
         </div>
-        {profile?.email ? <p className="mt-3 text-sm muted">Email: {profile.email}</p> : null}
+        {profile && !profile.is_guest ? <p className="mt-3 text-sm muted">Email: {profile.email}</p> : null}
         {update.isError ? (
           <p className="mt-2 text-sm text-[#ff6b6b]">{getErrorMessage(update.error)}</p>
         ) : null}

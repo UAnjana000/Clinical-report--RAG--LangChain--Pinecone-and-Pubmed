@@ -86,9 +86,9 @@ class ParsedValue:
 
 def normalize_analyte(name: str) -> str:
     key = name.strip().lower()
-    for alias, canonical in ANALYTE_ALIASES.items():
-        if alias in key or key == alias:
-            return canonical
+    for alias in sorted(ANALYTE_ALIASES, key=len, reverse=True):
+        if alias in key:
+            return ANALYTE_ALIASES[alias]
     return name.strip()
 
 
